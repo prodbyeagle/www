@@ -15,6 +15,7 @@ export function NameSwap() {
 
 	return (
 		<span
+			data-magnet
 			className='relative inline-block cursor-default align-baseline'
 			onMouseEnter={() => setHovered(true)}
 			onMouseLeave={() => setHovered(false)}>

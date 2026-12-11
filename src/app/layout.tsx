@@ -1,9 +1,10 @@
 import { type Metadata, type Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import localFont from 'next/font/local';
 
 import './globals.css';
 
 import { ReactScan } from '@/components/eagle/react-scan';
+import { MagneticCursor } from '@/components/magnetic-cursor';
 import { MotionProvider } from '@/components/motion-provider';
 
 const SITE_URL = 'https://prodbyeagle.dev';
@@ -72,13 +73,65 @@ export const viewport: Viewport = {
 	colorScheme: 'light dark',
 	themeColor: [
 		{ media: '(prefers-color-scheme: light)', color: '#f6f1e6' },
-		{ media: '(prefers-color-scheme: dark)', color: '#0d0d0d' },
+		{ media: '(prefers-color-scheme: dark)', color: '#130e0d' },
 	],
 };
 
-const inter = Inter({
-	variable: '--font-inter',
-	subsets: ['latin'],
+const allo = localFont({
+	variable: '--font-allo',
+	display: 'swap',
+	src: [
+		{
+			path: './fonts/allo/AlloVariable-Round80.woff2',
+			weight: '100 900',
+			style: 'normal',
+		},
+		{
+			path: './fonts/allo/Allo-ThinOblique.woff2',
+			weight: '100',
+			style: 'italic',
+		},
+		{
+			path: './fonts/allo/Allo-ExtraLightOblique.woff2',
+			weight: '200',
+			style: 'italic',
+		},
+		{
+			path: './fonts/allo/Allo-LightOblique.woff2',
+			weight: '300',
+			style: 'italic',
+		},
+		{
+			path: './fonts/allo/Allo-RegularOblique.woff2',
+			weight: '400',
+			style: 'italic',
+		},
+		{
+			path: './fonts/allo/Allo-MediumOblique.woff2',
+			weight: '500',
+			style: 'italic',
+		},
+		{
+			path: './fonts/allo/Allo-SemiBoldOblique.woff2',
+			weight: '600',
+			style: 'italic',
+		},
+		{
+			path: './fonts/allo/Allo-BoldOblique.woff2',
+			weight: '700',
+			style: 'italic',
+		},
+		{
+			path: './fonts/allo/Allo-ExtraBoldOblique.woff2',
+			weight: '800',
+			style: 'italic',
+		},
+		{
+			path: './fonts/allo/Allo-BlackOblique.woff2',
+			weight: '900',
+			style: 'italic',
+		},
+	],
 });
 
 export default function RootLayout({
@@ -89,8 +142,11 @@ export default function RootLayout({
 	return (
 		<html lang='en'>
 			<body
-				className={`${inter.variable} antialiased font-sans font-medium tracking-tight bg-background text-text`}>
-				<MotionProvider>{children}</MotionProvider>
+				className={`${allo.variable} antialiased font-sans font-medium tracking-tight bg-background text-text`}>
+				<MotionProvider>
+					{children}
+					<MagneticCursor />
+				</MotionProvider>
 				<ReactScan />
 			</body>
 		</html>

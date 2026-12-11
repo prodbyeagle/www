@@ -4,8 +4,12 @@
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* `inline` so the utility resolves --font-allo where next/font defines it (body). */
+@theme inline {
+	--font-sans: var(--font-allo);
+}
+
 @theme {
-	--font-sans: var(--font-inter);
 	--color-background: oklch(0.97 0.012 85);
 	--color-border: oklch(0.88 0.02 85);
 	--color-ring: oklch(0.7 0.015 286.067);
@@ -14,18 +18,29 @@
 	--color-text-tertiary: oklch(0.5 0.012 85);
 }
 
+/* Dark is a warm espresso: low chroma, hue toward red so it never reads yellow. */
 @media (prefers-color-scheme: dark) {
 	:root {
-		--color-background: oklch(0.16 0.012 85);
-		--color-border: oklch(0.28 0.02 85);
+		--color-background: oklch(0.17 0.008 45);
+		--color-border: oklch(0.29 0.012 45);
 		--color-ring: oklch(0.55 0.015 286.067);
-		--color-text: oklch(0.95 0.008 85);
-		--color-text-secondary: oklch(0.72 0.012 85);
-		--color-text-tertiary: oklch(0.68 0.012 85);
+		--color-text: oklch(0.95 0.006 70);
+		--color-text-secondary: oklch(0.74 0.012 55);
+		--color-text-tertiary: oklch(0.6 0.014 50);
 	}
 }
 
+/* Set by MagneticCursor while its dot replaces the system pointer. */
+html[data-custom-cursor],
+html[data-custom-cursor] * {
+	cursor: none !important;
+}
+
 @layer base {
+	/* Allo sets small next to Inter; scale the whole rem system up with it. */
+	html {
+		font-size: 140%;
+	}
 	* {
 		@apply border-border outline-ring/50;
 	}
