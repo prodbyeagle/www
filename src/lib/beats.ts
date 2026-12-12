@@ -11,6 +11,10 @@ export type Beat = {
 	key?: string;
 };
 
+/** Plays while it loads; see `app/stream/[file]/route.ts`. */
+export const streamUrl = (beat: Beat) =>
+	beat.src.replace('/beats/', '/stream/');
+
 // The masters are 24-bit WAVs of 25–40 MB, too big to ship. This encodes a new
 // one and prints its entry:
 //   node scripts/add-beat.mjs "/path/to/master.wav" "title"
