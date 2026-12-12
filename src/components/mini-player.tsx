@@ -134,9 +134,8 @@ function PlayButton({ player }: { player: Player }) {
 			aria-label={player.playing ? 'pause' : 'play'}
 			onClick={player.toggle}
 			whileHover={{ scale: 1.06 }}
-			whileTap={{ scale: 0.94 }}
 			transition={POP}
-			className='grid size-7 flex-none place-items-center rounded-full bg-text text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'>
+			className='grid size-7 flex-none place-items-center rounded-full bg-text text-background transition-[scale] duration-200 active:scale-92 active:duration-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'>
 			<AnimatePresence initial={false}>
 				<m.span
 					key={player.playing ? 'pause' : 'play'}
@@ -213,7 +212,7 @@ export function MiniPlayer({ player }: { player: Player }) {
 						type='button'
 						aria-label='close player'
 						onClick={player.close}
-						className='grid size-7 flex-none place-items-center rounded-full text-text-tertiary transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'>
+						className='grid size-7 flex-none place-items-center rounded-full text-text-tertiary transition-[color,scale] duration-200 hover:text-text active:scale-92 active:duration-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'>
 						<CloseIcon className='size-3' />
 					</button>
 				</m.section>

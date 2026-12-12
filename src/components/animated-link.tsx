@@ -30,7 +30,7 @@ export function AnimatedLink({
 			{...props}
 			{...externalProps}
 			className={cn(
-				'relative inline-block rounded-sm text-text transition-colors duration-300 hover:text-text/70 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2',
+				'relative inline-block rounded-sm text-text transition-[color,scale] duration-300 hover:text-text/70 active:scale-92 active:duration-75 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2',
 				'before:absolute before:-inset-x-2 before:-inset-y-2',
 				className
 			)}>

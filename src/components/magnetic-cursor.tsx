@@ -44,7 +44,8 @@ const TRAIL_LAG = 90;
 /** ...but never drifts further than this from it, so the goo keeps them fused. */
 const MAX_GAP = 6.5;
 const FADE = { stiffness: 300, damping: 34 };
-const PRESS = { stiffness: 500, damping: 28 };
+const PRESS = { stiffness: 1200, damping: 44 };
+const PRESSED = 0.92;
 
 /** Shapes are kept by their centre, so size can wobble without sliding. */
 const KEYS = ['cx', 'cy', 'w', 'h', 'r'] as const;
@@ -143,7 +144,8 @@ function isBar(el: Element) {
 	return el.getAttribute('data-magnet') === 'bar';
 }
 
-function areaFor(el: Element, px: number, py: number): Box {
+/** `elScale` is how far the element is shrunk; the result is its full size. */
+function areaFor(el: Element, px: number, py: number, elScale: number): Box {
 	const rect = fragmentNear(el, px, py);
 	const cx = rect.left + rect.width / 2;
 	const cy = rect.top + rect.height / 2;
@@ -160,8 +162,8 @@ function areaFor(el: Element, px: number, py: number): Box {
 
 	const corner = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
 	const round = corner >= Math.min(rect.width, rect.height) / 2;
-	const w = rect.width + (round ? PAD_ROUND : PAD_X) * 2;
-	const h = rect.height + (round ? PAD_ROUND : PAD_Y) * 2;
+	const w = rect.width / elScale + (round ? PAD_ROUND : PAD_X) * 2;
+	const h = rect.height / elScale + (round ? PAD_ROUND : PAD_Y) * 2;
 
 	return {
 		cx: cx + clamp((px - cx) * PULL, MAX_PULL),
@@ -207,6 +209,20 @@ export function MagneticCursor() {
 		let held: Element | null = null;
 		let target: Element | null = null;
 		let last: Box | null = null;
+		/** The link or button that shrinks together with its highlight. */
+		let pressed: HTMLElement | null = null;
+
+		// Text and highlight are scaled by the very same spring in the same
+		// frame, so neither can run ahead of the other.
+		function setPressed(next: HTMLElement | null) {
+			pressed?.style.removeProperty('scale');
+			pressed = next;
+			if (pressed) pressed.style.scale = String(scale.get());
+		}
+
+		const stopScaling = scale.on('change', (value) => {
+			if (pressed) pressed.style.scale = String(value);
+		});
 
 		function findTarget() {
 			const hit = document
@@ -221,7 +237,11 @@ export function MagneticCursor() {
 			if (!shown) return;
 			const { x, y } = pointer;
 			target = held ?? findTarget();
-			const box = target ? areaFor(target, x, y) : dotAt(x, y);
+			const elScale =
+				pressed && target === pressed
+					? parseFloat(pressed.style.scale) || 1
+					: 1;
+			const box = target ? areaFor(target, x, y, elScale) : dotAt(x, y);
 
 			if (last && KEYS.every((k) => Math.abs(box[k] - last![k]) < 0.05))
 				return;
@@ -247,14 +267,17 @@ export function MagneticCursor() {
 			shown = false;
 			held = null;
 			last = null;
+			release();
 			opacity.set(0);
 		}
 
 		function press(e: PointerEvent) {
+			if (e.pointerType === 'touch' || e.button !== 0) return;
 			handleMove(e);
-			const hit = e.pointerType === 'touch' ? null : findTarget();
+			const hit = findTarget();
 			held = hit && isBar(hit) ? hit : null;
-			scale.set(0.9);
+			setPressed(hit instanceof HTMLElement && !held ? hit : null);
+			scale.set(PRESSED);
 		}
 
 		function release() {
@@ -267,17 +290,21 @@ export function MagneticCursor() {
 		window.addEventListener('pointerdown', press, { passive: true });
 		window.addEventListener('pointerup', release, { passive: true });
 		window.addEventListener('pointercancel', release, { passive: true });
+		window.addEventListener('contextmenu', release);
 		window.addEventListener('blur', hide);
 		root.addEventListener('mouseleave', hide);
 
 		return () => {
 			delete root.dataset.customCursor;
 			cancelFrame(track);
+			stopScaling();
+			setPressed(null);
 			opacity.jump(0);
 			window.removeEventListener('pointermove', handleMove);
 			window.removeEventListener('pointerdown', press);
 			window.removeEventListener('pointerup', release);
 			window.removeEventListener('pointercancel', release);
+			window.removeEventListener('contextmenu', release);
 			window.removeEventListener('blur', hide);
 			root.removeEventListener('mouseleave', hide);
 		};

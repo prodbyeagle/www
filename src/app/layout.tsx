@@ -6,6 +6,7 @@ import './globals.css';
 import { ReactScan } from '@/components/eagle/react-scan';
 import { MagneticCursor } from '@/components/magnetic-cursor';
 import { MotionProvider } from '@/components/motion-provider';
+import { PlayerProvider } from '@/components/player-provider';
 
 const SITE_URL = 'https://prodbyeagle.dev';
 const SITE_NAME = 'prodbyeagle';
@@ -96,7 +97,7 @@ export default function RootLayout({
 			<body
 				className={`${allo.variable} antialiased font-sans font-medium tracking-tight bg-background text-text`}>
 				<MotionProvider>
-					{children}
+					<PlayerProvider>{children}</PlayerProvider>
 					<MagneticCursor />
 				</MotionProvider>
 				<ReactScan />

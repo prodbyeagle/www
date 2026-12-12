@@ -8,6 +8,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 
 import type { Beat } from '@/lib/beats';
+import { download } from '@/lib/download';
 
 export type Player = {
 	/** The loaded beat, playing or paused. */
@@ -26,17 +27,6 @@ export type Player = {
 	seek: (fraction: number) => void;
 	close: () => void;
 };
-
-/**
- * Fetches the whole file. The host answers range requests with all of it, and
- * without ranges Chrome cannot seek and Safari will not play at all; a blob
- * URL always supports them.
- */
-async function download(src: string) {
-	const res = await fetch(src);
-	if (!res.ok) throw new Error(`${src}: ${res.status}`);
-	return res.blob();
-}
 
 /** Silences an element for good. */
 function release(el: HTMLAudioElement) {

@@ -30,7 +30,7 @@ export function BeatList({
 							aria-label={`${playing ? 'pause' : 'play'} ${beat.title}`}
 							onClick={() => player.select(beat)}
 							className={cn(
-								'flex items-center gap-2 rounded-sm transition-colors',
+								'relative flex items-center gap-2 rounded-sm transition-[color,scale] duration-200 before:absolute before:-inset-x-2 before:-inset-y-1 active:scale-92 active:duration-75',
 								active ? 'text-text' : 'text-text-secondary'
 							)}>
 							{beat.title}

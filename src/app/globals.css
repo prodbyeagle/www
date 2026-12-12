@@ -30,6 +30,14 @@
 	}
 }
 
+/*
+ * The cursor scales what it presses itself, frame by frame. The elements' own
+ * :active shrink is for touch, and its transition would only lag behind.
+ */
+html[data-custom-cursor] :is([data-magnet], a[href], button) {
+	transition-property: color, opacity;
+}
+
 /* Set by MagneticCursor while its dot replaces the system pointer. */
 html[data-custom-cursor],
 html[data-custom-cursor] * {
@@ -49,41 +57,12 @@ html[data-custom-cursor] * {
 	}
 }
 
-.text-reveal-word {
-	animation: text-reveal var(--reveal-duration) var(--ease-out) both;
-	animation-delay: var(--reveal-delay);
-}
-
-@keyframes text-reveal {
+/* Steps through the sprite in components/eagles.tsx. */
+@keyframes eagle-flap {
 	from {
-		opacity: 0;
-		filter: blur(4px);
+		background-position-x: 0%;
 	}
 	to {
-		opacity: 1;
-		filter: blur(0);
-	}
-}
-
-@keyframes text-reveal-opacity {
-	from {
-		opacity: 0;
-	}
-	to {
-		opacity: 1;
-	}
-}
-
-/* Keyboard navigation can expose a hover card before its scheduled reveal. */
-.reveal-paragraph:focus-within .text-reveal-word {
-	opacity: 1 !important;
-	filter: none !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.text-reveal-word {
-		animation-name: text-reveal-opacity;
-		animation-duration: 200ms;
-		animation-delay: 0s;
+		background-position-x: 100%;
 	}
 }
