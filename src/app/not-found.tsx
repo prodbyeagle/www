@@ -36,9 +36,7 @@ export default function NotFound() {
 						delay: 0.6,
 						ease: FADE_EASE,
 					}}>
-					<AnimatedLink
-						href='/'
-						className='text-base text-text'>
+					<AnimatedLink href='/' className='text-base text-text'>
 						← home
 					</AnimatedLink>
 				</m.div>

@@ -4,8 +4,12 @@
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* `inline` so the utility resolves --font-allo where next/font defines it (body). */
+@theme inline {
+	--font-sans: var(--font-allo);
+}
+
 @theme {
-	--font-sans: var(--font-inter);
 	--color-background: oklch(0.97 0.012 85);
 	--color-border: oklch(0.88 0.02 85);
 	--color-ring: oklch(0.7 0.015 286.067);
@@ -14,18 +18,37 @@
 	--color-text-tertiary: oklch(0.5 0.012 85);
 }
 
+/* Dark is a warm espresso: low chroma, hue toward red so it never reads yellow. */
 @media (prefers-color-scheme: dark) {
 	:root {
-		--color-background: oklch(0.16 0.012 85);
-		--color-border: oklch(0.28 0.02 85);
+		--color-background: oklch(0.17 0.008 45);
+		--color-border: oklch(0.29 0.012 45);
 		--color-ring: oklch(0.55 0.015 286.067);
-		--color-text: oklch(0.95 0.008 85);
-		--color-text-secondary: oklch(0.72 0.012 85);
-		--color-text-tertiary: oklch(0.68 0.012 85);
+		--color-text: oklch(0.95 0.006 70);
+		--color-text-secondary: oklch(0.74 0.012 55);
+		--color-text-tertiary: oklch(0.6 0.014 50);
 	}
 }
 
+/*
+ * The cursor scales what it presses itself, frame by frame. The elements' own
+ * :active shrink is for touch, and its transition would only lag behind.
+ */
+html[data-custom-cursor] :is([data-magnet], a[href], button) {
+	transition-property: color, opacity;
+}
+
+/* Set by MagneticCursor while its dot replaces the system pointer. */
+html[data-custom-cursor],
+html[data-custom-cursor] * {
+	cursor: none !important;
+}
+
 @layer base {
+	/* Allo sets small next to Inter; scale the whole rem system up with it. */
+	html {
+		font-size: 140%;
+	}
 	* {
 		@apply border-border outline-ring/50;
 	}
@@ -34,41 +57,131 @@
 	}
 }
 
-.text-reveal-word {
-	animation: text-reveal var(--reveal-duration) var(--ease-out) both;
-	animation-delay: var(--reveal-delay);
-}
-
-@keyframes text-reveal {
+/* Steps through the sprite in components/eagles.tsx. */
+@keyframes eagle-flap {
 	from {
-		opacity: 0;
-		filter: blur(4px);
+		background-position-x: 0%;
 	}
 	to {
-		opacity: 1;
-		filter: blur(0);
+		background-position-x: 100%;
 	}
 }
 
-@keyframes text-reveal-opacity {
-	from {
-		opacity: 0;
+/*
+ * Words that look like the metal they name, in the gold-on-metal article. Each
+ * is a polished bar: bright on top, a darker horizon, bright again below, and
+ * a glint that passes over it now and then.
+ */
+.metal {
+	--polish: linear-gradient(
+		180deg,
+		var(--bright) 18%,
+		var(--shade) 54%,
+		var(--mid) 60%,
+		var(--bright) 92%
+	);
+	background:
+		linear-gradient(
+				100deg,
+				transparent 42%,
+				var(--glint) 50%,
+				transparent 58%
+			)
+			110% 0 / 300% 100% no-repeat,
+		var(--polish);
+	background-clip: text;
+	color: transparent;
+	animation: metal-glint 5s ease-in-out infinite;
+}
+
+.metal-gold {
+	--bright: #dba02a;
+	--mid: #c98b16;
+	--shade: #a96f08;
+	--glint: #ffe58c;
+}
+.metal-silver {
+	--bright: #a9b4bf;
+	--mid: #8b97a3;
+	--shade: #66727e;
+	--glint: #ffffff;
+}
+.metal-nickel {
+	--bright: #aaa99f;
+	--mid: #8d8c82;
+	--shade: #6b6a61;
+	--glint: #fffef5;
+}
+/* Comes matte and bright, so the word starts matte and ends polished. */
+.metal-tin {
+	--bright: #a3adb1;
+	--mid: #88949a;
+	--shade: #67737a;
+	--glint: transparent;
+	--polish:
+		linear-gradient(90deg, #87908f 42%, transparent 62%),
+		linear-gradient(
+			180deg,
+			var(--bright) 18%,
+			var(--shade) 54%,
+			var(--mid) 60%,
+			var(--bright) 92%
+		);
+}
+
+@media (prefers-color-scheme: dark) {
+	.metal-gold {
+		--bright: #ffd871;
+		--mid: #f0bb45;
+		--shade: #c98d1c;
+		--glint: #fffbe8;
 	}
-	to {
-		opacity: 1;
+	.metal-silver {
+		--bright: #f3f7fb;
+		--mid: #cfd8e1;
+		--shade: #9aa6b2;
+		--glint: #ffffff;
+	}
+	.metal-nickel {
+		--bright: #e6e4d9;
+		--mid: #c4c2b6;
+		--shade: #98968a;
+		--glint: #ffffff;
+	}
+	.metal-tin {
+		--bright: #dfe8ec;
+		--mid: #bac6cc;
+		--shade: #8e9ba2;
+		--polish:
+			linear-gradient(90deg, #a5adad 42%, transparent 62%),
+			linear-gradient(
+				180deg,
+				var(--bright) 18%,
+				var(--shade) 54%,
+				var(--mid) 60%,
+				var(--bright) 92%
+			);
 	}
 }
 
-/* Keyboard navigation can expose a hover card before its scheduled reveal. */
-.reveal-paragraph:focus-within .text-reveal-word {
-	opacity: 1 !important;
-	filter: none !important;
+@keyframes metal-glint {
+	0%,
+	55% {
+		background-position:
+			110% 0,
+			0 0,
+			0 0;
+	}
+	100% {
+		background-position:
+			-10% 0,
+			0 0,
+			0 0;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.text-reveal-word {
-		animation-name: text-reveal-opacity;
-		animation-duration: 200ms;
-		animation-delay: 0s;
+	.metal {
+		animation: none;
 	}
 }

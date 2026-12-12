@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next';
 
+import { ARTICLE_PATHS } from '@/lib/articles';
+
 export default function sitemap(): MetadataRoute.Sitemap {
 	return [
 		{
@@ -8,11 +10,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
 			changeFrequency: 'monthly',
 			priority: 1,
 		},
-		{
-			url: 'https://prodbyeagle.dev/psychiatrie/privacy-policy',
-			lastModified: new Date('2026-05-29'),
-			changeFrequency: 'yearly',
-			priority: 0.7,
-		},
+		...ARTICLE_PATHS.map((path) => ({
+			url: `https://prodbyeagle.dev${path}`,
+		})),
 	];
 }

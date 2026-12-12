@@ -1,10 +1,12 @@
 import { type Metadata, type Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import localFont from 'next/font/local';
 
 import './globals.css';
 
 import { ReactScan } from '@/components/eagle/react-scan';
+import { MagneticCursor } from '@/components/magnetic-cursor';
 import { MotionProvider } from '@/components/motion-provider';
+import { PlayerProvider } from '@/components/player-provider';
 
 const SITE_URL = 'https://prodbyeagle.dev';
 const SITE_NAME = 'prodbyeagle';
@@ -72,13 +74,17 @@ export const viewport: Viewport = {
 	colorScheme: 'light dark',
 	themeColor: [
 		{ media: '(prefers-color-scheme: light)', color: '#f6f1e6' },
-		{ media: '(prefers-color-scheme: dark)', color: '#0d0d0d' },
+		{ media: '(prefers-color-scheme: dark)', color: '#130e0d' },
 	],
 };
 
-const inter = Inter({
-	variable: '--font-inter',
-	subsets: ['latin'],
+// Only the upright variable cut: nothing on the site is set in italic.
+const allo = localFont({
+	src: './fonts/allo/AlloVariable-Round80.woff2',
+	weight: '100 900',
+	style: 'normal',
+	variable: '--font-allo',
+	display: 'swap',
 });
 
 export default function RootLayout({
@@ -89,8 +95,11 @@ export default function RootLayout({
 	return (
 		<html lang='en'>
 			<body
-				className={`${inter.variable} antialiased font-sans font-medium tracking-tight bg-background text-text`}>
-				<MotionProvider>{children}</MotionProvider>
+				className={`${allo.variable} antialiased font-sans font-medium tracking-tight bg-background text-text`}>
+				<MotionProvider>
+					<PlayerProvider>{children}</PlayerProvider>
+					<MagneticCursor />
+				</MotionProvider>
 				<ReactScan />
 			</body>
 		</html>
