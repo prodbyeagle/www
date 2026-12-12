@@ -20,7 +20,7 @@ export function AnimatedLink({
 	...props
 }: AnimatedLinkProps) {
 	const externalProps = external
-		? { target: '_blank', rel: 'noopener noreferrer' }
+		? { target: '_blank', rel: 'noopener noreferrer', prefetch: false }
 		: {};
 
 	// The ::before box widens the hover/click area past the text without

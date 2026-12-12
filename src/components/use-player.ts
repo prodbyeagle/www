@@ -7,8 +7,7 @@ import {
 } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 
-import type { Beat } from '@/lib/beats';
-import { download } from '@/lib/download';
+import { streamUrl, type Beat } from '@/lib/beats';
 
 export type Player = {
 	/** The loaded beat, playing or paused. */
@@ -16,7 +15,7 @@ export type Player = {
 	playing: boolean;
 	/** Seconds. */
 	time: number;
-	/** Seconds; 0 while the file is still loading. */
+	/** Seconds; 0 until the first part of the file is in. */
 	duration: number;
 	/** 0–1, updated every frame. */
 	progress: MotionValue<number>;
@@ -39,8 +38,11 @@ function play(el: HTMLAudioElement, onRefused: (playing: boolean) => void) {
 /** Silences an element for good. */
 function release(el: HTMLAudioElement) {
 	el.onplay = el.onpause = el.onended = null;
-	el.ontimeupdate = el.onloadedmetadata = null;
+	el.ontimeupdate = el.onloadedmetadata = el.onerror = null;
 	el.pause();
+	// Stops the download too.
+	el.removeAttribute('src');
+	el.load();
 }
 
 /**
@@ -50,11 +52,7 @@ function release(el: HTMLAudioElement) {
  */
 export function usePlayer(): Player {
 	const audio = useRef<HTMLAudioElement | null>(null);
-	/** Play/pause pressed while still loading, applied once it is ready. */
-	const wantsPlay = useRef(false);
 	const [beat, setBeat] = useState<Beat | null>(null);
-	/** The downloaded file of the loaded beat. */
-	const [file, setFile] = useState<Blob | null>(null);
 	const [playing, setPlaying] = useState(false);
 	const [time, setTime] = useState(0);
 	const [duration, setDuration] = useState(0);
@@ -68,16 +66,6 @@ export function usePlayer(): Player {
 		[]
 	);
 
-	// Frees the file again when the beat changes or the player closes.
-	useEffect(() => {
-		const el = audio.current;
-		if (!file || !el) return;
-		const url = URL.createObjectURL(file);
-		el.src = url;
-		if (wantsPlay.current) play(el, setPlaying);
-		return () => URL.revokeObjectURL(url);
-	}, [file]);
-
 	useAnimationFrame(() => {
 		const el = audio.current;
 		if (el?.duration) progress.set(el.currentTime / el.duration);
@@ -86,7 +74,6 @@ export function usePlayer(): Player {
 	function unload() {
 		if (audio.current) release(audio.current);
 		audio.current = null;
-		setFile(null);
 	}
 
 	function close() {
@@ -97,17 +84,14 @@ export function usePlayer(): Player {
 
 	function load(next: Beat) {
 		unload();
-		const el = new Audio();
-		// Claims the click for this element, so Safari still lets it play once
-		// the download is done.
-		el.load();
+		const el = new Audio(streamUrl(next));
 		el.onplay = () => setPlaying(true);
 		el.onpause = () => setPlaying(false);
 		el.onended = close;
+		el.onerror = close;
 		el.ontimeupdate = () => setTime(el.currentTime);
 		el.onloadedmetadata = () => setDuration(el.duration);
 		audio.current = el;
-		wantsPlay.current = true;
 
 		progress.set(0);
 		setTime(0);
@@ -115,22 +99,13 @@ export function usePlayer(): Player {
 		setBeat(next);
 		setPlaying(true);
 
-		download(next.src).then(
-			(blob) => {
-				if (audio.current === el) setFile(blob);
-			},
-			() => {
-				if (audio.current === el) close();
-			}
-		);
+		play(el, setPlaying);
 	}
 
 	function toggle() {
 		const el = audio.current;
 		if (!el) return;
-		wantsPlay.current = !playing;
-		if (!el.src) setPlaying(!playing);
-		else if (playing) el.pause();
+		if (playing) el.pause();
 		else play(el, setPlaying);
 	}
 
