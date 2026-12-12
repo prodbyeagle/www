@@ -27,24 +27,22 @@ export type Player = {
 	close: () => void;
 };
 
-const downloads = new Map<string, Promise<string>>();
-
 /**
- * Downloads a file once and hands out a local URL for it. The host answers
- * range requests with the whole file, and without ranges Chrome cannot seek
- * and Safari will not play at all; a blob URL always supports them.
+ * Fetches the whole file. The host answers range requests with all of it, and
+ * without ranges Chrome cannot seek and Safari will not play at all; a blob
+ * URL always supports them.
  */
-function download(src: string) {
-	let url = downloads.get(src);
-	if (!url) {
-		url = fetch(src).then(async (res) => {
-			if (!res.ok) throw new Error(`${src}: ${res.status}`);
-			return URL.createObjectURL(await res.blob());
-		});
-		url.catch(() => downloads.delete(src));
-		downloads.set(src, url);
-	}
-	return url;
+async function download(src: string) {
+	const res = await fetch(src);
+	if (!res.ok) throw new Error(`${src}: ${res.status}`);
+	return res.blob();
+}
+
+/** Silences an element for good. */
+function release(el: HTMLAudioElement) {
+	el.onplay = el.onpause = el.onended = null;
+	el.ontimeupdate = el.onloadedmetadata = null;
+	el.pause();
 }
 
 /**
@@ -54,6 +52,8 @@ function download(src: string) {
  */
 export function usePlayer(): Player {
 	const audio = useRef<HTMLAudioElement | null>(null);
+	/** The loaded file; freed when the beat changes or the player closes. */
+	const blobUrl = useRef<string | null>(null);
 	/** Play/pause pressed while still loading, applied once it is ready. */
 	const wantsPlay = useRef(false);
 	const [beat, setBeat] = useState<Beat | null>(null);
@@ -62,7 +62,14 @@ export function usePlayer(): Player {
 	const [duration, setDuration] = useState(0);
 	const progress = useMotionValue(0);
 
-	useEffect(() => () => audio.current?.pause(), []);
+	useEffect(
+		() => () => {
+			if (audio.current) release(audio.current);
+			if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
+			audio.current = blobUrl.current = null;
+		},
+		[]
+	);
 
 	useAnimationFrame(() => {
 		const el = audio.current;
@@ -70,12 +77,9 @@ export function usePlayer(): Player {
 	});
 
 	function unload() {
-		const el = audio.current;
-		if (!el) return;
-		el.onplay = el.onpause = el.onended = null;
-		el.ontimeupdate = el.onloadedmetadata = null;
-		el.pause();
-		audio.current = null;
+		if (audio.current) release(audio.current);
+		if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
+		audio.current = blobUrl.current = null;
 	}
 
 	function close() {
@@ -105,8 +109,10 @@ export function usePlayer(): Player {
 		setPlaying(true);
 
 		download(next.src).then(
-			(url) => {
+			(blob) => {
 				if (audio.current !== el) return;
+				const url = URL.createObjectURL(blob);
+				blobUrl.current = url;
 				el.src = url;
 				if (wantsPlay.current) play(el);
 			},
