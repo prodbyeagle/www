@@ -7,6 +7,7 @@ import { NameSwap } from '@/components/name-swap';
 import { useSharedPlayer } from '@/components/player-provider';
 import { RotatingWord } from '@/components/rotating-word';
 
+import { ARTICLES } from '@/lib/articles';
 import { BEATS } from '@/lib/beats';
 import { SOCIALS } from '@/lib/socials';
 import { cn } from '@/lib/utils';
@@ -35,6 +36,25 @@ export default function Home() {
 
 				<FadeIn delay={0.08}>
 					<BeatList beats={BEATS} player={player} className='mt-10' />
+				</FadeIn>
+
+				<FadeIn delay={0.12}>
+					<ul className='mt-8'>
+						{ARTICLES.map((article) => (
+							<li
+								key={article.path}
+								className='flex items-baseline justify-between gap-6 py-1'>
+								<AnimatedLink
+									href={article.path}
+									className='text-text-secondary hover:text-text'>
+									{article.title}
+								</AnimatedLink>
+								<span className='text-xs whitespace-nowrap text-text-tertiary'>
+									{article.date}
+								</span>
+							</li>
+						))}
+					</ul>
 				</FadeIn>
 
 				<FadeIn delay={0.16}>

@@ -66,3 +66,122 @@ html[data-custom-cursor] * {
 		background-position-x: 100%;
 	}
 }
+
+/*
+ * Words that look like the metal they name, in the gold-on-metal article. Each
+ * is a polished bar: bright on top, a darker horizon, bright again below, and
+ * a glint that passes over it now and then.
+ */
+.metal {
+	--polish: linear-gradient(
+		180deg,
+		var(--bright) 18%,
+		var(--shade) 54%,
+		var(--mid) 60%,
+		var(--bright) 92%
+	);
+	background:
+		linear-gradient(
+				100deg,
+				transparent 42%,
+				var(--glint) 50%,
+				transparent 58%
+			)
+			110% 0 / 300% 100% no-repeat,
+		var(--polish);
+	background-clip: text;
+	color: transparent;
+	animation: metal-glint 5s ease-in-out infinite;
+}
+
+.metal-gold {
+	--bright: #dba02a;
+	--mid: #c98b16;
+	--shade: #a96f08;
+	--glint: #ffe58c;
+}
+.metal-silver {
+	--bright: #a9b4bf;
+	--mid: #8b97a3;
+	--shade: #66727e;
+	--glint: #ffffff;
+}
+.metal-nickel {
+	--bright: #aaa99f;
+	--mid: #8d8c82;
+	--shade: #6b6a61;
+	--glint: #fffef5;
+}
+/* Comes matte and bright, so the word starts matte and ends polished. */
+.metal-tin {
+	--bright: #a3adb1;
+	--mid: #88949a;
+	--shade: #67737a;
+	--glint: transparent;
+	--polish:
+		linear-gradient(90deg, #87908f 42%, transparent 62%),
+		linear-gradient(
+			180deg,
+			var(--bright) 18%,
+			var(--shade) 54%,
+			var(--mid) 60%,
+			var(--bright) 92%
+		);
+}
+
+@media (prefers-color-scheme: dark) {
+	.metal-gold {
+		--bright: #ffd871;
+		--mid: #f0bb45;
+		--shade: #c98d1c;
+		--glint: #fffbe8;
+	}
+	.metal-silver {
+		--bright: #f3f7fb;
+		--mid: #cfd8e1;
+		--shade: #9aa6b2;
+		--glint: #ffffff;
+	}
+	.metal-nickel {
+		--bright: #e6e4d9;
+		--mid: #c4c2b6;
+		--shade: #98968a;
+		--glint: #ffffff;
+	}
+	.metal-tin {
+		--bright: #dfe8ec;
+		--mid: #bac6cc;
+		--shade: #8e9ba2;
+		--polish:
+			linear-gradient(90deg, #a5adad 42%, transparent 62%),
+			linear-gradient(
+				180deg,
+				var(--bright) 18%,
+				var(--shade) 54%,
+				var(--mid) 60%,
+				var(--bright) 92%
+			);
+	}
+}
+
+@keyframes metal-glint {
+	0%,
+	55% {
+		background-position:
+			110% 0,
+			0 0,
+			0 0;
+	}
+	100% {
+		background-position:
+			-10% 0,
+			0 0,
+			0 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.metal {
+		animation: none;
+	}
+}
