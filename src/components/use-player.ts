@@ -28,6 +28,14 @@ export type Player = {
 	close: () => void;
 };
 
+/** Starts an element; if the browser refuses, reports what it really does. */
+function play(el: HTMLAudioElement, onRefused: (playing: boolean) => void) {
+	el.play().catch(() => {
+		// A closed element has no handlers left and nothing to report.
+		if (el.onplay) onRefused(!el.paused);
+	});
+}
+
 /** Silences an element for good. */
 function release(el: HTMLAudioElement) {
 	el.onplay = el.onpause = el.onended = null;
@@ -42,11 +50,11 @@ function release(el: HTMLAudioElement) {
  */
 export function usePlayer(): Player {
 	const audio = useRef<HTMLAudioElement | null>(null);
-	/** The loaded file; freed when the beat changes or the player closes. */
-	const blobUrl = useRef<string | null>(null);
 	/** Play/pause pressed while still loading, applied once it is ready. */
 	const wantsPlay = useRef(false);
 	const [beat, setBeat] = useState<Beat | null>(null);
+	/** The downloaded file of the loaded beat. */
+	const [file, setFile] = useState<Blob | null>(null);
 	const [playing, setPlaying] = useState(false);
 	const [time, setTime] = useState(0);
 	const [duration, setDuration] = useState(0);
@@ -55,11 +63,20 @@ export function usePlayer(): Player {
 	useEffect(
 		() => () => {
 			if (audio.current) release(audio.current);
-			if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
-			audio.current = blobUrl.current = null;
+			audio.current = null;
 		},
 		[]
 	);
+
+	// Frees the file again when the beat changes or the player closes.
+	useEffect(() => {
+		const el = audio.current;
+		if (!file || !el) return;
+		const url = URL.createObjectURL(file);
+		el.src = url;
+		if (wantsPlay.current) play(el, setPlaying);
+		return () => URL.revokeObjectURL(url);
+	}, [file]);
 
 	useAnimationFrame(() => {
 		const el = audio.current;
@@ -68,8 +85,8 @@ export function usePlayer(): Player {
 
 	function unload() {
 		if (audio.current) release(audio.current);
-		if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
-		audio.current = blobUrl.current = null;
+		audio.current = null;
+		setFile(null);
 	}
 
 	function close() {
@@ -100,22 +117,12 @@ export function usePlayer(): Player {
 
 		download(next.src).then(
 			(blob) => {
-				if (audio.current !== el) return;
-				const url = URL.createObjectURL(blob);
-				blobUrl.current = url;
-				el.src = url;
-				if (wantsPlay.current) play(el);
+				if (audio.current === el) setFile(blob);
 			},
 			() => {
 				if (audio.current === el) close();
 			}
 		);
-	}
-
-	function play(el: HTMLAudioElement) {
-		el.play().catch(() => {
-			if (audio.current === el) setPlaying(!el.paused);
-		});
 	}
 
 	function toggle() {
@@ -124,7 +131,7 @@ export function usePlayer(): Player {
 		wantsPlay.current = !playing;
 		if (!el.src) setPlaying(!playing);
 		else if (playing) el.pause();
-		else play(el);
+		else play(el, setPlaying);
 	}
 
 	function seek(fraction: number) {

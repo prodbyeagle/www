@@ -74,9 +74,12 @@ export function preloadEagles() {
 export function useEagles() {
 	const reduceMotion = useReducedMotion();
 	const [birds, setBirds] = useState<Bird[]>([]);
+	/** Where the sky hangs; set on the first launch, never on the server. */
+	const [sky, setSky] = useState<HTMLElement | null>(null);
 
 	function launch(x: number, y: number) {
 		if (reduceMotion) return;
+		setSky(document.body);
 		const first = Date.now();
 		const next = Array.from({ length: FLOCK }, (_, i) =>
 			hatch(first + i, i, x, y)
@@ -87,6 +90,7 @@ export function useEagles() {
 	// In a portal, because the name sits in a filtered box, which would trap
 	// anything fixed inside it.
 	const flock =
+		sky &&
 		birds.length > 0 &&
 		createPortal(
 			<div
@@ -143,7 +147,7 @@ export function useEagles() {
 					</m.div>
 				))}
 			</div>,
-			document.body
+			sky
 		);
 
 	return { launch, flock };
