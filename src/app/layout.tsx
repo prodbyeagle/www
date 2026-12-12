@@ -77,61 +77,13 @@ export const viewport: Viewport = {
 	],
 };
 
+// Only the upright variable cut: nothing on the site is set in italic.
 const allo = localFont({
+	src: './fonts/allo/AlloVariable-Round80.woff2',
+	weight: '100 900',
+	style: 'normal',
 	variable: '--font-allo',
 	display: 'swap',
-	src: [
-		{
-			path: './fonts/allo/AlloVariable-Round80.woff2',
-			weight: '100 900',
-			style: 'normal',
-		},
-		{
-			path: './fonts/allo/Allo-ThinOblique.woff2',
-			weight: '100',
-			style: 'italic',
-		},
-		{
-			path: './fonts/allo/Allo-ExtraLightOblique.woff2',
-			weight: '200',
-			style: 'italic',
-		},
-		{
-			path: './fonts/allo/Allo-LightOblique.woff2',
-			weight: '300',
-			style: 'italic',
-		},
-		{
-			path: './fonts/allo/Allo-RegularOblique.woff2',
-			weight: '400',
-			style: 'italic',
-		},
-		{
-			path: './fonts/allo/Allo-MediumOblique.woff2',
-			weight: '500',
-			style: 'italic',
-		},
-		{
-			path: './fonts/allo/Allo-SemiBoldOblique.woff2',
-			weight: '600',
-			style: 'italic',
-		},
-		{
-			path: './fonts/allo/Allo-BoldOblique.woff2',
-			weight: '700',
-			style: 'italic',
-		},
-		{
-			path: './fonts/allo/Allo-ExtraBoldOblique.woff2',
-			weight: '800',
-			style: 'italic',
-		},
-		{
-			path: './fonts/allo/Allo-BlackOblique.woff2',
-			weight: '900',
-			style: 'italic',
-		},
-	],
 });
 
 export default function RootLayout({

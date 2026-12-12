@@ -1,6 +1,8 @@
 'use client';
 
 import {
+	cancelFrame,
+	frame,
 	useAnimationFrame,
 	useMotionValue,
 	useReducedMotion,
@@ -13,15 +15,19 @@ import { useEffect, useId, useMemo, useSyncExternalStore } from 'react';
 
 /**
  * Elements the cursor morphs into. Opt in with `data-magnet`; opt a subtree out
- * (large cards, images) with `data-magnet="off"` and the dot stays a dot.
+ * (large cards, images) with `data-magnet="off"` and the dot stays a dot. Over
+ * `data-magnet="bar"` (a scrubber) it becomes a thin playhead instead.
  */
 const TARGET_SELECTOR = '[data-magnet], a[href], button';
 const FINE_POINTER = '(hover: hover) and (pointer: fine)';
 
-const DOT = 9;
+const DOT = 10;
 const PAD_X = 4;
 const PAD_Y = 1;
 const RADIUS = 6;
+/** Even margin around round buttons, so the highlight stays a circle. */
+const PAD_ROUND = 3;
+const BAR_WIDTH = 5;
 /** How far the area leans toward the pointer, and the cap in px. */
 const PULL = 0.06;
 const MAX_PULL = 1.5;
@@ -29,15 +35,19 @@ const MAX_PULL = 1.5;
 const DOT_OPACITY = 0.85;
 const AREA_OPACITY = 0.09;
 
-const LEAD = { stiffness: 700, damping: 48, mass: 0.5 };
+/** Where the head is: snappy, so the cursor never feels late. */
+const MOVE = { stiffness: 700, damping: 44, mass: 0.5 };
+/** What shape it has: underdamped, so it wobbles like jelly as it morphs. */
+const SHAPE = { stiffness: 380, damping: 20, mass: 0.6 };
 /** The tail eases after the head with this time constant (ms)... */
-const TRAIL_LAG = 55;
+const TRAIL_LAG = 90;
 /** ...but never drifts further than this from it, so the goo keeps them fused. */
-const MAX_GAP = 3.5;
+const MAX_GAP = 6.5;
 const FADE = { stiffness: 300, damping: 34 };
 const PRESS = { stiffness: 500, damping: 28 };
 
-const KEYS = ['x', 'y', 'w', 'h', 'r'] as const;
+/** Shapes are kept by their centre, so size can wobble without sliding. */
+const KEYS = ['cx', 'cy', 'w', 'h', 'r'] as const;
 
 type Box = Record<(typeof KEYS)[number], number>;
 type Blob = Record<(typeof KEYS)[number], MotionValue<number>>;
@@ -57,34 +67,31 @@ function useFinePointer() {
 }
 
 function useLead(): Blob {
-	const x = useSpring(0, LEAD);
-	const y = useSpring(0, LEAD);
-	const w = useSpring(DOT, LEAD);
-	const h = useSpring(DOT, LEAD);
-	const r = useSpring(DOT / 2, LEAD);
-	return useMemo(() => ({ x, y, w, h, r }), [x, y, w, h, r]);
+	const cx = useSpring(0, MOVE);
+	const cy = useSpring(0, MOVE);
+	const w = useSpring(DOT, SHAPE);
+	const h = useSpring(DOT, SHAPE);
+	const r = useSpring(DOT / 2, SHAPE);
+	return useMemo(() => ({ cx, cy, w, h, r }), [cx, cy, w, h, r]);
 }
 
 function useTrail(): Blob {
-	const x = useMotionValue(0);
-	const y = useMotionValue(0);
+	const cx = useMotionValue(0);
+	const cy = useMotionValue(0);
 	const w = useMotionValue(DOT);
 	const h = useMotionValue(DOT);
 	const r = useMotionValue(DOT / 2);
-	return useMemo(() => ({ x, y, w, h, r }), [x, y, w, h, r]);
+	return useMemo(() => ({ cx, cy, w, h, r }), [cx, cy, w, h, r]);
 }
 
-/**
- * Pulls the tail's top-left back so its centre stays within MAX_GAP of the
- * head's centre. Values: tail x, y, w, h, then head x, y, w, h.
- */
-function tether([x, y, w, h, hx, hy, hw, hh]: number[]) {
-	const dx = x + w / 2 - (hx + hw / 2);
-	const dy = y + h / 2 - (hy + hh / 2);
+/** Pulls the tail's centre back to within MAX_GAP of the head's centre. */
+function tether([cx, cy, hx, hy]: number[]) {
+	const dx = cx - hx;
+	const dy = cy - hy;
 	const gap = Math.hypot(dx, dy);
-	if (gap <= MAX_GAP) return { x, y };
+	if (gap <= MAX_GAP) return { cx, cy };
 	const pull = 1 - MAX_GAP / gap;
-	return { x: x - dx * pull, y: y - dy * pull };
+	return { cx: cx - dx * pull, cy: cy - dy * pull };
 }
 
 /** Eases the tail toward the head, keeping it tethered. */
@@ -98,13 +105,7 @@ function followLead(trail: Blob, lead: Blob, delta: number) {
 
 	Object.assign(
 		next,
-		tether([
-			next.x,
-			next.y,
-			next.w,
-			next.h,
-			...[lead.x, lead.y, lead.w, lead.h].map((v) => v.get()),
-		])
+		tether([next.cx, next.cy, lead.cx.get(), lead.cy.get()])
 	);
 
 	for (const key of KEYS) {
@@ -138,29 +139,49 @@ function fragmentNear(el: Element, px: number, py: number) {
 	return best;
 }
 
+function isBar(el: Element) {
+	return el.getAttribute('data-magnet') === 'bar';
+}
+
 function areaFor(el: Element, px: number, py: number): Box {
 	const rect = fragmentNear(el, px, py);
-	const pullX = clamp((px - (rect.left + rect.width / 2)) * PULL, MAX_PULL);
-	const pullY = clamp((py - (rect.top + rect.height / 2)) * PULL, MAX_PULL);
+	const cx = rect.left + rect.width / 2;
+	const cy = rect.top + rect.height / 2;
+
+	if (isBar(el)) {
+		return {
+			cx: Math.min(rect.right, Math.max(rect.left, px)),
+			cy,
+			w: BAR_WIDTH,
+			h: rect.height,
+			r: BAR_WIDTH / 2,
+		};
+	}
+
+	const corner = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+	const round = corner >= Math.min(rect.width, rect.height) / 2;
+	const w = rect.width + (round ? PAD_ROUND : PAD_X) * 2;
+	const h = rect.height + (round ? PAD_ROUND : PAD_Y) * 2;
 
 	return {
-		x: rect.left - PAD_X + pullX,
-		y: rect.top - PAD_Y + pullY,
-		w: rect.width + PAD_X * 2,
-		h: rect.height + PAD_Y * 2,
-		r: RADIUS,
+		cx: cx + clamp((px - cx) * PULL, MAX_PULL),
+		cy: cy + clamp((py - cy) * PULL, MAX_PULL),
+		w,
+		h,
+		r: round ? Math.min(w, h) / 2 : RADIUS,
 	};
 }
 
 function dotAt(px: number, py: number): Box {
-	return { x: px - DOT / 2, y: py - DOT / 2, w: DOT, h: DOT, r: DOT / 2 };
+	return { cx: px, cy: py, w: DOT, h: DOT, r: DOT / 2 };
 }
 
 /**
  * Replaces the system cursor with a dot that morphs into a soft highlight
- * over links and anything marked `data-magnet`. A short tail, never more than
- * MAX_GAP behind, is fused with the dot through an SVG goo filter, so the
- * shape stretches slightly as it travels instead of splitting in two.
+ * over links and anything marked `data-magnet`. A lagging tail, never more
+ * than MAX_GAP behind, is fused with the dot through an SVG goo filter, so the
+ * shape stretches into a drop as it travels instead of splitting in two, and
+ * its size springs past the target and settles like jelly.
  * Disabled for touch input and reduced motion.
  */
 export function MagneticCursor() {
@@ -182,85 +203,81 @@ export function MagneticCursor() {
 
 		let shown = false;
 		let pointer = { x: 0, y: 0 };
+		/** The bar being dragged; it keeps the cursor until it is let go. */
+		let held: Element | null = null;
 		let target: Element | null = null;
+		let last: Box | null = null;
 
-		const resizeObserver = new ResizeObserver(() => render());
-
-		function apply(box: Box, instant: boolean) {
-			for (const key of KEYS) {
-				if (instant) {
-					lead[key].jump(box[key]);
-					trail[key].jump(box[key]);
-				} else {
-					lead[key].set(box[key]);
-				}
-			}
+		function findTarget() {
+			const hit = document
+				.elementFromPoint(pointer.x, pointer.y)
+				?.closest(TARGET_SELECTOR);
+			return hit && !hit.closest('[data-magnet="off"]') ? hit : null;
 		}
 
-		function setTarget(next: Element | null) {
-			if (next === target) return;
-			if (target) resizeObserver.unobserve(target);
-			if (next) resizeObserver.observe(next);
-			target = next;
-		}
-
-		function render() {
+		// Looked up every frame, not just on pointer moves: targets also
+		// resize, scroll, appear and vanish under a pointer at rest.
+		function track() {
 			if (!shown) return;
 			const { x, y } = pointer;
-			apply(target ? areaFor(target, x, y) : dotAt(x, y), false);
-			opacity.set(target ? AREA_OPACITY : DOT_OPACITY);
-		}
+			target = held ?? findTarget();
+			const box = target ? areaFor(target, x, y) : dotAt(x, y);
 
-		function findTarget(el: EventTarget | Element | null) {
-			if (!(el instanceof Element)) return null;
-			const hit = el.closest(TARGET_SELECTOR);
-			return hit && !hit.closest('[data-magnet="off"]') ? hit : null;
+			if (last && KEYS.every((k) => Math.abs(box[k] - last![k]) < 0.05))
+				return;
+			last = box;
+			for (const key of KEYS) lead[key].set(box[key]);
+			opacity.set(target && !isBar(target) ? AREA_OPACITY : DOT_OPACITY);
 		}
 
 		function handleMove(e: PointerEvent) {
 			if (e.pointerType === 'touch') return;
 			pointer = { x: e.clientX, y: e.clientY };
-			setTarget(findTarget(e.target));
+			if (shown) return;
 
-			if (!shown) {
-				shown = true;
-				apply(dotAt(pointer.x, pointer.y), true);
+			shown = true;
+			const dot = dotAt(pointer.x, pointer.y);
+			for (const key of KEYS) {
+				lead[key].jump(dot[key]);
+				trail[key].jump(dot[key]);
 			}
-			render();
-		}
-
-		function handleScroll() {
-			if (!shown) return;
-			setTarget(
-				findTarget(document.elementFromPoint(pointer.x, pointer.y))
-			);
-			render();
 		}
 
 		function hide() {
 			shown = false;
-			setTarget(null);
+			held = null;
+			last = null;
 			opacity.set(0);
 		}
 
-		const press = () => scale.set(0.9);
-		const release = () => scale.set(1);
+		function press(e: PointerEvent) {
+			handleMove(e);
+			const hit = e.pointerType === 'touch' ? null : findTarget();
+			held = hit && isBar(hit) ? hit : null;
+			scale.set(0.9);
+		}
 
+		function release() {
+			held = null;
+			scale.set(1);
+		}
+
+		frame.update(track, true);
 		window.addEventListener('pointermove', handleMove, { passive: true });
 		window.addEventListener('pointerdown', press, { passive: true });
 		window.addEventListener('pointerup', release, { passive: true });
-		window.addEventListener('scroll', handleScroll, { passive: true });
+		window.addEventListener('pointercancel', release, { passive: true });
 		window.addEventListener('blur', hide);
 		root.addEventListener('mouseleave', hide);
 
 		return () => {
 			delete root.dataset.customCursor;
-			resizeObserver.disconnect();
+			cancelFrame(track);
 			opacity.jump(0);
 			window.removeEventListener('pointermove', handleMove);
 			window.removeEventListener('pointerdown', press);
 			window.removeEventListener('pointerup', release);
-			window.removeEventListener('scroll', handleScroll);
+			window.removeEventListener('pointercancel', release);
 			window.removeEventListener('blur', hide);
 			root.removeEventListener('mouseleave', hide);
 		};
@@ -269,17 +286,19 @@ export function MagneticCursor() {
 	// The tail eases one frame behind the head; tether it again at render time
 	// so a fast flick can never pull the two apart into separate dots.
 	const tetherInputs: MotionValue<number>[] = [
-		trail.x,
-		trail.y,
-		trail.w,
-		trail.h,
-		lead.x,
-		lead.y,
-		lead.w,
-		lead.h,
+		trail.cx,
+		trail.cy,
+		lead.cx,
+		lead.cy,
 	];
-	const trailX = useTransform(tetherInputs, (v: number[]) => tether(v).x);
-	const trailY = useTransform(tetherInputs, (v: number[]) => tether(v).y);
+	const trailCx = useTransform(tetherInputs, (v: number[]) => tether(v).cx);
+	const trailCy = useTransform(tetherInputs, (v: number[]) => tether(v).cy);
+
+	// SVG rects are placed by their top-left corner.
+	const leadX = useTransform(() => lead.cx.get() - lead.w.get() / 2);
+	const leadY = useTransform(() => lead.cy.get() - lead.h.get() / 2);
+	const trailX = useTransform(() => trailCx.get() - trail.w.get() / 2);
+	const trailY = useTransform(() => trailCy.get() - trail.h.get() / 2);
 
 	useAnimationFrame((_, delta) => {
 		if (enabled) followLead(trail, lead, delta);
@@ -299,8 +318,8 @@ export function MagneticCursor() {
 					y='-50%'
 					width='200%'
 					height='200%'>
-					<feGaussianBlur in='SourceGraphic' stdDeviation='2.5' />
-					<feColorMatrix values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7' />
+					<feGaussianBlur in='SourceGraphic' stdDeviation='3' />
+					<feColorMatrix values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8' />
 				</filter>
 			</defs>
 			<g filter={`url(#${filterId})`} fill='currentColor'>
@@ -313,8 +332,8 @@ export function MagneticCursor() {
 					style={{ scale }}
 				/>
 				<m.rect
-					x={lead.x}
-					y={lead.y}
+					x={leadX}
+					y={leadY}
 					width={lead.w}
 					height={lead.h}
 					rx={lead.r}

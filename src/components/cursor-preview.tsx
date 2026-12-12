@@ -3,26 +3,29 @@
 import { AnimatePresence, useMotionValue, useSpring } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useState } from 'react';
-import type { PointerEvent } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 
-import { ProjectShot } from '@/components/project-shot';
-
-import type { Project } from '@/lib/projects';
 import { cn } from '@/lib/utils';
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 const FOLLOW = { stiffness: 380, damping: 34, mass: 0.6 };
-/** Room the preview needs right of / below the pointer before it flips. */
-const ROOM_X = 340;
-const ROOM_Y = 260;
 
 /**
- * A screenshot that trails the pointer, below and to the right of it, while a
- * project is hovered. It sits above the magnetic cursor (z-100) so the
- * cursor's highlight never shows through it. Spread `bind(index)` onto each
- * trigger and render `preview` once. Touch input gets no preview.
+ * A card that trails the pointer, below and to the right of it, while one of
+ * a set of triggers is hovered. It sits above the magnetic cursor (z-100) so
+ * the cursor's highlight never shows through it, and flips to the other side
+ * when `room` (px the card needs right of / below the pointer) runs out.
+ *
+ * Spread `bind(index)` onto each trigger and render `preview` once. Touch
+ * input gets no preview.
  */
-export function useProjectPreview(projects: readonly Project[]) {
+export function useCursorPreview({
+	render,
+	room,
+}: {
+	render: (index: number) => ReactNode;
+	room: { x: number; y: number };
+}) {
 	const [hovered, setHovered] = useState<number | null>(null);
 	const [flip, setFlip] = useState({ x: false, y: false });
 
@@ -45,8 +48,8 @@ export function useProjectPreview(projects: readonly Project[]) {
 					sy.jump(e.clientY);
 				}
 				setFlip({
-					x: e.clientX > window.innerWidth - ROOM_X,
-					y: e.clientY > window.innerHeight - ROOM_Y,
+					x: e.clientX > window.innerWidth - room.x,
+					y: e.clientY > window.innerHeight - room.y,
 				});
 				track(e);
 				setHovered(index);
@@ -56,19 +59,16 @@ export function useProjectPreview(projects: readonly Project[]) {
 		};
 	}
 
-	const project = hovered === null ? null : projects[hovered];
-
 	const preview = (
 		<m.div
 			aria-hidden
 			className='pointer-events-none fixed top-0 left-0 z-[110]'
 			style={{ x: sx, y: sy }}>
 			<AnimatePresence>
-				{project && (
+				{hovered !== null && (
 					<m.div
 						key='preview'
 						className={cn(
-							'w-72',
 							flip.x
 								? '-translate-x-[calc(100%+1.5rem)]'
 								: 'translate-x-6',
@@ -84,10 +84,7 @@ export function useProjectPreview(projects: readonly Project[]) {
 						animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
 						exit={{ opacity: 0, scale: 0.92, filter: 'blur(6px)' }}
 						transition={{ duration: 0.3, ease: EASE_OUT }}>
-						<ProjectShot
-							project={project}
-							className='shadow-[0_24px_48px_-24px_rgba(0,0,0,0.45)]'
-						/>
+						{render(hovered)}
 					</m.div>
 				)}
 			</AnimatePresence>
