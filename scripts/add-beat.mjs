@@ -1,5 +1,5 @@
 // Prepares a beat for the site: encodes the lossless master to AAC in
-// public/beats/ and prints the entry to paste into src/lib/beats.ts.
+// public/beats/.
 //
 //   node scripts/add-beat.mjs "/path/to/master.wav" "title"
 //
@@ -58,7 +58,3 @@ const peaks = loudness.map((l) =>
 
 const seconds = Math.round(samples.length / RATE);
 const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-
-console.log(
-	`{ title: '${title}', src: '${src}', length: '${length}', peaks: [${peaks.join(', ')}] },`
-);
