@@ -22,7 +22,7 @@ export const BEATS: Beat[] = [
 	{
 		title: 'babymama',
 		src: '/beats/babymama.m4a',
-		length: '1:29',
+		length: '0:30',
 		peaks: [
 			29, 28, 72, 81, 100, 68, 97, 75, 93, 81, 82, 100, 68, 97, 75, 93,
 			81, 82, 100, 68, 96, 75, 92, 68, 26, 24, 19, 18,
@@ -34,7 +34,7 @@ export const BEATS: Beat[] = [
 	{
 		title: 'warteschlange',
 		src: '/beats/warteschlange.m4a',
-		length: '2:08',
+		length: '0:30',
 		peaks: [
 			18, 18, 18, 90, 84, 86, 94, 85, 87, 100, 77, 93, 94, 73, 96, 77, 21,
 			21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
@@ -43,7 +43,7 @@ export const BEATS: Beat[] = [
 	{
 		title: 'crisis',
 		src: '/beats/crisis.m4a',
-		length: '2:06',
+		length: '0:30',
 		peaks: [
 			18, 18, 18, 92, 100, 97, 88, 100, 99, 92, 94, 100, 97, 89, 100, 99,
 			93, 93, 100, 97, 89, 100, 99, 93, 93, 100, 97, 88,
